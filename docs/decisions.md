@@ -28,3 +28,19 @@ El incremento del SMMLV de 2026 (+23 %, vigente transitoriamente por el Decreto 
 orden judicial; el Decreto 1469 de 2025 había fijado +23,7 %) da un diferencial de unos 17,9 pp, muy por
 encima del resto de la serie. Se deja en los datos. En la calibración del modelo estocástico (fase 6) se
 reportará el resultado con y sin 2026, porque un solo punto así domina la media y la varianza.
+
+## 2026-12-11 — Sin tabla sintética de Gompertz-Makeham
+El plan preveía una tabla sintética ILUSTRATIVA para que el pipeline corriera mientras faltaba la
+tabla oficial. Como la RV08 real ya está extraída y validada, no se genera ni la plantilla vacía ni la
+tabla sintética: serían archivos sin uso que confunden sobre qué datos son reales. Las pruebas que
+necesitan casos cerrados (fase 2) construyen sus propias tablas dentro del test.
+
+## 2026-12-11 — Edades fraccionarias con UDD
+La supervivencia entre edades enteras usa distribución uniforme de muertes (l_x lineal dentro del
+año). Con ese supuesto, la esperanza de vida completa calculada reproduce la columna e°(x) publicada
+en la Resolución 1555 de 2010 (prueba automática), lo que indica que es el mismo supuesto de la tabla.
+Las funciones aceptan edades fraccionarias, así que la cartera puede usar edad exacta.
+
+## 2026-12-11 — Codificación de sexo
+En el código y en DuckDB: `M` (hombre) y `F` (mujer). Los CSV de origen conservan los sufijos en
+español (`_h`, `_m`); la conversión está en `rentas.mortality.RV08_SEX_COLUMNS`.

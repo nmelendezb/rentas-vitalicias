@@ -1,2 +1,26 @@
-# Every assumption: value, unit and source ("ilustrativo" when synthetic).
-# Filled in phase by phase.
+# Supuestos del modelo. Cada uno lleva value, unit y source ("ilustrativo" si es sintético o propio).
+# Se cargan con rentas.config.load_assumptions().
+
+mortality:
+  table:
+    value: RV08
+    unit: tabla de mortalidad
+    source: >-
+      Superintendencia Financiera, Resolución 1555 de 2010, tablas de rentistas hombres y mujeres
+      (experiencia 2005-2008). data/raw/tabla_mortalidad_rentistas_rv08.csv
+  fractional_age:
+    value: UDD
+    unit: supuesto entre edades enteras
+    source: >-
+      Distribución uniforme de muertes entre edades enteras (l_x lineal dentro del año).
+      Práctica actuarial estándar; decisión propia, ver docs/decisions.md
+  longevity_shock_base:
+    value: 0.0
+    unit: fracción de reducción de q_x
+    source: escenario base sin choque
+  longevity_shock_sensitivity:
+    value: 0.20
+    unit: fracción de reducción de q_x
+    source: >-
+      ilustrativo; mismo orden que el choque de longevidad de la fórmula estándar de Solvencia II
+      (reducción permanente del 20 % en las tasas de mortalidad). No es un parámetro regulatorio colombiano
