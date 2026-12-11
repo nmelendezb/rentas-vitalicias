@@ -16,4 +16,4 @@
 
 ## Datos y fuentes
 
-Ver [data/raw/SOURCES.md](data/raw/SOURCES.md). La tabla de mortalidad RV08 es real (Superfinanciera, Resolución 1555 de 2010). El histórico de SMMLV e IPC está **pendiente**: `data/raw/historico_smmlv_ipc.csv` es una plantilla vacía.
+Ver [data/raw/SOURCES.md](data/raw/SOURCES.md). La tabla de mortalidad RV08 es real (Superfinanciera, Resolución 1555 de 2010). El histórico 2004–2026 del incremento del SMMLV frente a la inflación es real: inflación del DANE y salario mínimo compilado por Actualícese (fuente secundaria, pendiente de reemplazar por la serie oficial del Banco de la República).
