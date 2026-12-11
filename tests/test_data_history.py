@@ -94,6 +94,10 @@ def test_csvs_match_archived_sources(
     wages: pd.DataFrame, inflation: pd.DataFrame, history: pd.DataFrame
 ) -> None:
     module = _load_fetch_module()
+    if not module.SMMLV_HTML.exists():
+        pytest.skip(
+            "Actualícese page is not redistributed in the repo; run `make data` to fetch it"
+        )
     parsed_wages = module.parse_minimum_wage(module.SMMLV_HTML.read_bytes())
     parsed_inf = module.parse_dane_inflation(module.IPC_VAR_XLSX, module.IPC_IDX_XLSX)
     pd.testing.assert_frame_equal(parsed_wages, wages, check_dtype=False)

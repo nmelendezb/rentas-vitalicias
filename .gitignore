@@ -10,3 +10,6 @@ htmlcov/
 data/processed/*
 !data/processed/.gitkeep
 .DS_Store
+
+# Third-party page (Actualícese) kept locally only; the extracted CSV is versioned.
+data/raw/source/actualicese_historico_salario_minimo.html

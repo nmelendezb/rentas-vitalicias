@@ -12,6 +12,8 @@
 | `historico_smmlv_ipc.csv` | Por año t: incremento del SMMLV en t (%, calculado con los valores en COP) e inflación IPC dic–dic de t−1 (%). 2004–2026 | Construido con `scripts/fetch_data.py` | — | 2026-12-11 |
 
 Todos los CSV se regeneran con `make data` a partir de los originales archivados en `source/`.
+La página de Actualícese no se redistribuye en el repositorio (es contenido de un medio privado): solo se
+versiona el CSV extraído. `make data` la descarga si no está en `source/`.
 
 ## Notas
 
