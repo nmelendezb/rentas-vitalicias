@@ -6,7 +6,9 @@ Style: thin marks, recessive grid, text in neutral inks, categorical colors in a
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import matplotlib as mpl
 
@@ -16,6 +18,9 @@ import numpy as np
 import pandas as pd
 
 from rentas.config import ROOT
+
+if TYPE_CHECKING:
+    from rentas.pipeline import StochasticRun
 
 FIG_DIR = ROOT / "reports" / "figures"
 TEXT = "#191919"
@@ -79,7 +84,9 @@ def billions(x: float) -> str:
     return f"{x / 1e9:,.0f}".replace(",", ".")
 
 
-def plot_deterministic(results: pd.DataFrame, path: Path = FIG_DIR / "indexacion_determinista.png"):
+def plot_deterministic(
+    results: pd.DataFrame, path: Path = FIG_DIR / "indexacion_determinista.png"
+) -> Path:
     """Increase of the reserve over the base per spread scenario, split by origin."""
     _style()
     df = results[results["spread_pp"] > 0].sort_values("spread_pp")
@@ -128,7 +135,9 @@ def plot_deterministic(results: pd.DataFrame, path: Path = FIG_DIR / "indexacion
     return _finish(fig, path)
 
 
-def plot_shortfall_distribution(runs, path: Path = FIG_DIR / "insuficiencia_montecarlo.png"):
+def plot_shortfall_distribution(
+    runs: Sequence[StochasticRun], path: Path = FIG_DIR / "insuficiencia_montecarlo.png"
+) -> Path:
     """Histogram of the simulated shortfall (% of base reserve) with mean and VaR markers."""
     _style()
     fig, ax = plt.subplots(figsize=(8, 4.4))
@@ -174,11 +183,11 @@ def plot_shortfall_distribution(runs, path: Path = FIG_DIR / "insuficiencia_mont
 
 def plot_spread_fan(
     history: pd.DataFrame,
-    run,
+    run: StochasticRun,
     path: Path = FIG_DIR / "diferencial_trayectorias.png",
     first_year: int = 2027,
     n_years: int = 30,
-):
+) -> Path:
     """Historical spread and simulated percentile bands for the next ``n_years``."""
     _style()
     fig, ax = plt.subplots(figsize=(8, 4.2))
@@ -227,7 +236,7 @@ def plot_spread_fan(
     )
 
 
-def plot_tornado(sens: pd.DataFrame, path: Path = FIG_DIR / "tornado_sensibilidades.png"):
+def plot_tornado(sens: pd.DataFrame, path: Path = FIG_DIR / "tornado_sensibilidades.png") -> Path:
     """Tornado of the total reserve: each assumption moved down and up, others at base."""
     _style()
     df = sens.reset_index(drop=True)
