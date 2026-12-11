@@ -167,3 +167,70 @@ indexation:
     source: >-
       ninguna mesada puede ser inferior a 1 SMMLV (Constitución Política, art. 48; Ley 100 de 1993,
       art. 35). Una mesada indexada al IPC que quede por debajo del SMMLV sube al mínimo
+
+stochastic:
+  n_paths:
+    value: 10000
+    unit: trayectorias de Monte Carlo
+    source: decisión propia (mínimo pedido en el plan)
+  seed:
+    value: 2027
+    unit: semilla
+    source: decisión propia; fija para reproducibilidad
+  calibrate:
+    value: true
+    unit: booleano
+    source: si es true, los parámetros del AR(1) se estiman por MCO con el histórico real
+  calibration_window:
+    value: [2004, 2025]
+    unit: años (incluidos)
+    source: >-
+      decisión propia. Con 2026 la estimación por MCO del diferencial da phi > 1 (no estacionario); 2026
+      se usa como escenario de estrés (start_stress)
+  spread_mu_pp:
+    value: 2.0
+    unit: puntos porcentuales (media de largo plazo del diferencial)
+    source: ilustrativo; solo se usa si calibrate es false
+  spread_phi:
+    value: 0.5
+    unit: coeficiente AR(1)
+    source: ilustrativo; solo se usa si calibrate es false
+  spread_sigma_pp:
+    value: 1.0
+    unit: puntos porcentuales (desviación estándar de la innovación)
+    source: ilustrativo; solo se usa si calibrate es false
+  cpi_phi:
+    value: 0.4
+    unit: coeficiente AR(1) de la inflación
+    source: ilustrativo; solo se usa si calibrate es false
+  cpi_sigma_pp:
+    value: 2.5
+    unit: puntos porcentuales
+    source: ilustrativo; solo se usa si calibrate es false
+  shock_correlation:
+    value: -0.2
+    unit: correlación entre innovaciones de diferencial e inflación
+    source: ilustrativo; solo se usa si calibrate es false
+  cpi_mean_anchor:
+    value: true
+    unit: booleano
+    source: >-
+      decisión propia: la media de largo plazo de la inflación simulada se ancla en
+      indexation.cpi_long_run (meta del Banco de la República) en lugar de la media histórica 2003-2024
+  spread_floor_pp:
+    value: 0.0
+    unit: puntos porcentuales
+    source: >-
+      simplificación inspirada en la Sentencia C-815 de 1999 de la Corte Constitucional (el incremento
+      del salario mínimo decretado no debe ser inferior a la inflación del año anterior)
+  confidence:
+    value: 0.995
+    unit: nivel de confianza de VaR y TVaR
+    source: >-
+      nivel de Solvencia II (UE); referencia de mercado, no es el requerimiento de capital colombiano
+  stress_start_year:
+    value: 2026
+    unit: año
+    source: >-
+      escenario de estrés: el AR(1) arranca en el diferencial observado ese año (+17,9 pp en 2026, con el
+      SMMLV transitorio del Decreto 0159 de 2026) en lugar del último año de la ventana de calibración

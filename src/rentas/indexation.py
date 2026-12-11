@@ -1,4 +1,4 @@
-"""Minimum-wage (SMMLV) versus CPI indexation scenarios.
+"""Minimum-wage (SMMLV) versus CPI indexation scenarios, deterministic and stochastic.
 
 Everything is in **real terms** (pesos of the valuation date deflated by the CPI) and in
 units of the current minimum wage:
@@ -232,3 +232,119 @@ def deterministic_results(
     out["share_from_minimum"] = (out["increase_minimum_cop"] / inc).fillna(0.0)
     out["share_from_floor"] = (out["increase_floor_cop"] / inc).fillna(0.0)
     return out
+
+
+# --- Stochastic model -------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AR1:
+    """``x_t = mu + phi (x_{t-1} - mu) + sigma e_t``, in percentage points."""
+
+    mu: float
+    phi: float
+    sigma: float
+
+    def __post_init__(self) -> None:
+        if not -1 < self.phi < 1:
+            raise ValueError(f"AR(1) must be stationary, got phi = {self.phi:.3f}")
+        if self.sigma < 0:
+            raise ValueError("sigma must be non-negative")
+
+
+def fit_ar1(x: npt.ArrayLike) -> tuple[AR1, FloatArray]:
+    """OLS fit of an AR(1) on ``x``; returns the model and its residuals.
+
+    Raises ``ValueError`` if the estimate is not stationary (|phi| >= 1).
+    """
+    x = np.asarray(x, dtype=float)
+    if x.size < 5:
+        raise ValueError("Need at least five observations to fit an AR(1)")
+    y, lag = x[1:], x[:-1]
+    X = np.column_stack([np.ones_like(lag), lag])
+    coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+    resid = y - X @ coef
+    a, phi = coef
+    if not -1 < phi < 1:
+        raise ValueError(f"AR(1) estimate is not stationary (phi = {phi:.3f})")
+    sigma = float(np.sqrt(resid @ resid / (y.size - 2)))
+    return AR1(mu=float(a / (1 - phi)), phi=float(phi), sigma=sigma), resid
+
+
+@dataclass(frozen=True)
+class StochasticModel:
+    """Joint AR(1) model for the spread (SMMLV - CPI) and CPI inflation, both in pp.
+
+    Innovations are bivariate normal with correlation ``rho``. The spread is floored at
+    ``spread_floor_pp`` after simulation. ``spread_start`` and ``cpi_start`` are the last
+    observed values; the first simulated year is the next adjustment.
+    """
+
+    spread: AR1
+    cpi: AR1
+    rho: float
+    spread_start: float
+    cpi_start: float
+    spread_floor_pp: float | None = 0.0
+
+    def __post_init__(self) -> None:
+        if not -1 <= self.rho <= 1:
+            raise ValueError("rho must be a correlation")
+
+    def simulate(self, n_paths: int, n_years: int, seed: int) -> tuple[FloatArray, FloatArray]:
+        """Simulate ``(spread_pp, cpi_pp)`` paths, each of shape ``(n_paths, n_years)``."""
+        rng = np.random.default_rng(seed)
+        z = rng.standard_normal((2, n_paths, n_years))
+        e_spread = z[0]
+        e_cpi = self.rho * z[0] + np.sqrt(1.0 - self.rho**2) * z[1]
+        spread = _ar1_paths(self.spread, self.spread_start, e_spread)
+        cpi = _ar1_paths(self.cpi, self.cpi_start, e_cpi)
+        if self.spread_floor_pp is not None:
+            spread = np.maximum(spread, self.spread_floor_pp)
+        return spread, cpi
+
+    def wage_levels(self, n_paths: int, n_years: int, seed: int) -> FloatArray:
+        """Real minimum-wage paths ``S`` of shape ``(n_paths, n_years)``."""
+        spread, cpi = self.simulate(n_paths, n_years, seed)
+        return wage_level_path(real_wage_growth(spread, cpi / 100.0), n_years)
+
+
+def _ar1_paths(model: AR1, start: float, shocks: FloatArray) -> FloatArray:
+    """Vectorised over paths; the loop runs over years only."""
+    out = np.empty_like(shocks)
+    prev = np.full(shocks.shape[0], start, dtype=float)
+    for t in range(shocks.shape[1]):
+        prev = model.mu + model.phi * (prev - model.mu) + model.sigma * shocks[:, t]
+        out[:, t] = prev
+    return out
+
+
+def calibrate(
+    history: pd.DataFrame, window: tuple[int, int], cpi_anchor: float | None = None
+) -> tuple[StochasticModel, dict[str, float]]:
+    """Fit the spread and CPI AR(1) models on ``window`` of the history.
+
+    ``cpi_anchor`` (in decimal, e.g. 0.03) replaces the estimated CPI mean, keeping the
+    estimated persistence and volatility. Returns the model and a dict of diagnostics.
+    """
+    first, last = window
+    w = history[history["anio"].between(first, last)].sort_values("anio")
+    spread_model, e_s = fit_ar1(w["spread_pp"])
+    cpi_model, e_c = fit_ar1(w["inflacion_ipc_pct"])
+    cpi_mean_est = cpi_model.mu
+    if cpi_anchor is not None:
+        cpi_model = AR1(mu=cpi_anchor * 100.0, phi=cpi_model.phi, sigma=cpi_model.sigma)
+    rho = float(np.corrcoef(e_s, e_c)[0, 1])
+    model = StochasticModel(
+        spread=spread_model,
+        cpi=cpi_model,
+        rho=rho,
+        spread_start=float(w["spread_pp"].iloc[-1]),
+        cpi_start=float(w["inflacion_ipc_pct"].iloc[-1]),
+    )
+    diagnostics = {
+        "n_obs": float(len(w)),
+        "spread_mean_sample": float(w["spread_pp"].mean()),
+        "cpi_mean_estimated": cpi_mean_est,
+    }
+    return model, diagnostics

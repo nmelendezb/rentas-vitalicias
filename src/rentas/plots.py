@@ -67,8 +67,11 @@ def es_num(x: float, decimals: int = 1) -> str:
 
 
 def _es_axis(ax: plt.Axes, axis: str = "x", decimals: int = 0) -> None:
-    fmt = mpl.ticker.FuncFormatter(lambda v, _: es_num(v, decimals))
-    (ax.xaxis if axis == "x" else ax.yaxis).set_major_formatter(fmt)
+    """Spanish tick labels; with ``decimals=0`` ticks are forced onto integers."""
+    target = ax.xaxis if axis == "x" else ax.yaxis
+    if decimals == 0:
+        target.set_major_locator(mpl.ticker.MaxNLocator(integer=True))
+    target.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: es_num(v, decimals)))
 
 
 def billions(x: float) -> str:
@@ -123,3 +126,102 @@ def plot_deterministic(results: pd.DataFrame, path: Path = FIG_DIR / "indexacion
         borderaxespad=0.3,
     )
     return _finish(fig, path)
+
+
+def plot_shortfall_distribution(runs, path: Path = FIG_DIR / "insuficiencia_montecarlo.png"):
+    """Histogram of the simulated shortfall (% of base reserve) with mean and VaR markers."""
+    _style()
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    all_pct = np.concatenate([r.shortfall_cop / r.base_total * 100 for r in runs])
+    bins = np.linspace(all_pct.min(), all_pct.max(), 80)
+    for color, r in zip(SERIES, runs, strict=False):
+        pct = r.shortfall_cop / r.base_total * 100
+        ax.hist(
+            pct, bins=bins, color=color, alpha=0.6, label=r.label, edgecolor="white", linewidth=0.3
+        )
+    top = ax.get_ylim()[1]
+    # Each run gets its own label heights so markers of different runs never collide.
+    heights = ((0.97, 0.80), (0.60, 0.43))
+    for color, r, (h_mean, h_var) in zip(SERIES, runs, heights, strict=False):
+        sm = r.summary
+        for x, name, ls, h in (
+            (sm.mean, "media", ":", h_mean),
+            (sm.var, "VaR 99,5 %", "--", h_var),
+        ):
+            xp = x / r.base_total * 100
+            ax.axvline(xp, color=color, linestyle=ls, linewidth=1.5)
+            ax.text(
+                xp,
+                top * h,
+                f" {name}: {es_num(xp)} %",
+                color=TEXT,
+                fontsize=8,
+                va="top",
+                ha="left",
+                backgroundcolor=(1, 1, 1, 0.75),
+            )
+    ax.set_xlabel("Insuficiencia de la reserva base (% de la reserva base)")
+    ax.set_ylabel("Trayectorias")
+    _es_axis(ax, "x", 0)
+    ax.grid(axis="x", visible=False)
+    n = runs[0].summary.n_paths
+    ax.set_title(
+        f"Distribución de la insuficiencia de reserva ({es_num(n, 0)} trayectorias)", pad=28
+    )
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=9, borderaxespad=0.3)
+    return _finish(fig, path)
+
+
+def plot_spread_fan(
+    history: pd.DataFrame,
+    run,
+    path: Path = FIG_DIR / "diferencial_trayectorias.png",
+    first_year: int = 2027,
+    n_years: int = 30,
+):
+    """Historical spread and simulated percentile bands for the next ``n_years``."""
+    _style()
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    years = np.arange(first_year, first_year + n_years)
+    paths = run.spread_pp[:, :n_years]
+    for lo, hi, alpha in ((5, 95, 0.18), (25, 75, 0.35)):
+        ax.fill_between(
+            years,
+            np.percentile(paths, lo, axis=0),
+            np.percentile(paths, hi, axis=0),
+            color=SERIES[0],
+            alpha=alpha,
+            linewidth=0,
+            label=f"Simulado: percentiles {lo}-{hi}",
+        )
+    ax.plot(years, np.median(paths, axis=0), color=SERIES[0], linewidth=2, label="Mediana simulada")
+    ax.plot(
+        history["anio"],
+        history["spread_pp"],
+        color=TEXT,
+        linewidth=2,
+        marker="o",
+        markersize=4,
+        label="Histórico (SMMLV t − IPC t−1)",
+    )
+    last = history.iloc[-1]
+    ax.annotate(
+        f"{int(last['anio'])}: +{es_num(last['spread_pp'])} pp\n(provisional)",
+        xy=(last["anio"], last["spread_pp"]),
+        xytext=(8, -4),
+        textcoords="offset points",
+        fontsize=8,
+        color=TEXT,
+        va="top",
+    )
+    ax.axhline(0, color=TEXT_2, linewidth=0.8)
+    ax.set_ylabel("Diferencial SMMLV − IPC (pp)")
+    _es_axis(ax, "y", 0)
+    ax.set_title("Diferencial histórico y simulado (AR(1) calibrado 2004-2025)", pad=40)
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=8, borderaxespad=0.3)
+    return _finish(
+        fig,
+        path,
+        note="Histórico real: DANE (IPC) y Actualícese (SMMLV). "
+        "Proyección: modelo AR(1) propio, no es un pronóstico oficial.",
+    )

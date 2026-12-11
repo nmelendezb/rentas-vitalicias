@@ -101,3 +101,18 @@ El aumento frente a la base se divide en (a) pólizas que hoy están en 1 SMMLV 
 del mínimo que el piso alcanza. Para valorar muchas trayectorias sin materializar trayectorias × pólizas,
 `IndexedValuation` usa que Σ_i pv_ij · max(m_i, s) es lineal por tramos en s (orden por m, sumas
 acumuladas y `searchsorted`). Una prueba lo compara con el cálculo póliza por póliza.
+
+## 2026-12-11 — Modelo estocástico
+- AR(1) conjunto para el diferencial (SMMLV − IPC) y la inflación, con innovaciones normales correlacionadas,
+  estimado por MCO con 2004–2025: diferencial μ ≈ 2,05 pp, φ ≈ 0,52, σ ≈ 1,05 pp; inflación φ ≈ 0,42,
+  σ ≈ 2,5 pp; correlación de innovaciones ≈ −0,23.
+- **2026 no entra en la calibración.** Con 2026, el MCO da φ ≈ 1,84 (explosivo): un solo dato rompe el
+  modelo. 2026 se usa como estrés: el AR(1) arranca en el diferencial de 2026 (+17,9 pp) en vez del de 2025.
+- La media de la inflación se ancla en la meta del 3 % (la histórica 2003–2024 es ≈ 4,9 %); persistencia y
+  volatilidad son las estimadas. La inflación solo entra al convertir el diferencial en crecimiento real.
+- Piso del diferencial en 0 pp (simplificación inspirada en la Sentencia C-815 de 1999).
+- No se modela la incertidumbre de los parámetros (22 observaciones): el VaR subestima la cola. Queda
+  como limitación.
+- VaR empírico (cuantil "higher") y TVaR como media de la peor fracción 1 − α de las trayectorias.
+  Medida tipo capital: VaR 99,5 % − media, inspirada en Solvencia II; no es el cálculo regulatorio
+  colombiano.

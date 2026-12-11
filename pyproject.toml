@@ -34,6 +34,8 @@ extend-exclude = ["notebooks"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "NPY", "PD", "RUF"]
 ignore = ["N803", "N806", "PD010"]
+# Typographic minus and en dash are intended in Spanish chart labels.
+allowed-confusables = ["−", "–"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
