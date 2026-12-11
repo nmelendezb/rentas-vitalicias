@@ -1,9 +1,10 @@
 """Mortality tables, survival functions and longevity shocks.
 
 A :class:`MortalityTable` holds annual death probabilities ``q_x`` for integer ages
-``min_age..omega`` with ``q_omega = 1``. Survival at fractional ages uses the uniform
-distribution of deaths (UDD) assumption: ``l_x`` is linear between integer ages, so
-``_t p_x = 1 - t q_x`` for integer ``x`` and ``0 <= t <= 1``.
+``min_age..omega`` with ``q_omega = 1``. Survival at fractional ages uses, by default, the
+uniform distribution of deaths (UDD) assumption: ``l_x`` is linear between integer ages, so
+``_t p_x = 1 - t q_x`` for integer ``x`` and ``0 <= t <= 1``. The constant force of mortality
+assumption (``_t p_x = p_x ** t``) is available as an alternative.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ RV08_PATH = ROOT / "data" / "raw" / "tabla_mortalidad_rentistas_rv08.csv"
 # CSV suffixes are Spanish (h = hombres, m = mujeres); code uses M = male, F = female.
 RV08_SEX_COLUMNS = {"M": "h", "F": "m"}
 SEXES = ("M", "F")
+FRACTIONAL_ASSUMPTIONS = ("udd", "constant_force")
 
 ArrayLike = npt.ArrayLike
 FloatArray = npt.NDArray[np.float64]
@@ -36,6 +38,7 @@ class MortalityTable:
         min_age: First age in the table.
         qx: Death probabilities for ages ``min_age..omega``; the last value must be 1.
         shock: Longevity shock already applied (fraction by which ``q_x`` was reduced).
+        fractional: Survival between integer ages, ``"udd"`` or ``"constant_force"``.
     """
 
     name: str
@@ -43,6 +46,7 @@ class MortalityTable:
     min_age: int
     qx: FloatArray
     shock: float = 0.0
+    fractional: str = "udd"
     _lx: FloatArray = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -55,6 +59,8 @@ class MortalityTable:
             raise ValueError("The table must close with q_omega = 1")
         if self.sex not in SEXES:
             raise ValueError(f"sex must be one of {SEXES}")
+        if self.fractional not in FRACTIONAL_ASSUMPTIONS:
+            raise ValueError(f"fractional must be one of {FRACTIONAL_ASSUMPTIONS}")
         qx.setflags(write=False)
         object.__setattr__(self, "qx", qx)
         # l_x for ages min_age..omega+1 with radix 1; l_{omega+1} = 0.
@@ -82,12 +88,24 @@ class MortalityTable:
         return radix * self._lx
 
     def survivors(self, x: ArrayLike) -> FloatArray:
-        """Survivors (radix 1 at ``min_age``) at real ages, linear between integers (UDD)."""
+        """Survivors (radix 1 at ``min_age``) at real ages.
+
+        Between integer ages ``n`` and ``n + 1``, with ``t = x - n``: ``l_n (1 - t q_n)`` under
+        UDD and ``l_n p_n ** t`` under constant force. Zero from age ``omega + 1`` on.
+        """
         x = np.asarray(x, dtype=float)
         if np.any(x < self.min_age):
             raise ValueError(f"Age below the table's minimum age {self.min_age}")
-        grid = np.arange(self.min_age, self.omega + 2, dtype=float)
-        return np.interp(x, grid, self._lx, right=0.0)
+        idx = np.floor(x).astype(np.int64) - self.min_age
+        inside = idx <= self.qx.size - 1
+        i = np.where(inside, idx, 0)
+        t = x - np.floor(x)
+        if self.fractional == "udd":
+            within = 1.0 - t * self.qx[i]
+        else:
+            with np.errstate(divide="ignore"):
+                within = np.where(t > 0, self.px[i] ** t, 1.0)
+        return np.where(inside, self._lx[i] * within, 0.0)
 
     def tpx(self, x: ArrayLike, t: ArrayLike) -> FloatArray:
         """Probability that a life aged ``x`` survives ``t`` more years (UDD for fractions)."""
@@ -119,7 +137,15 @@ class MortalityTable:
         qx = np.minimum(self.qx * (1.0 - s), 1.0)
         qx[-1] = 1.0
         combined = 1.0 - (1.0 - self.shock) * (1.0 - s)
-        return MortalityTable(self.name, self.sex, self.min_age, qx, shock=combined)
+        return MortalityTable(
+            self.name, self.sex, self.min_age, qx, shock=combined, fractional=self.fractional
+        )
+
+    def with_fractional(self, fractional: str) -> MortalityTable:
+        """Same rates with a different assumption between integer ages."""
+        return MortalityTable(
+            self.name, self.sex, self.min_age, self.qx, shock=self.shock, fractional=fractional
+        )
 
     def curtate_life_expectancy(self, x: float) -> float:
         """``e_x = sum_{k>=1} _k p_x``: expected number of whole years lived after ``x``."""
@@ -127,7 +153,9 @@ class MortalityTable:
         return float(self.tpx(x, k).sum())
 
     def complete_life_expectancy(self, x: float) -> float:
-        """``e°_x``: expected future lifetime, integrating the piecewise-linear ``l`` exactly."""
+        """``e°_x`` under UDD: integrates the piecewise-linear ``l`` exactly (trapezoids)."""
+        if self.fractional != "udd":
+            raise NotImplementedError("Closed-form e°_x is implemented for UDD only")
         start = float(x)
         breaks = np.arange(np.floor(start) + 1, self.omega + 2, dtype=float)
         grid = np.concatenate([[start], breaks[breaks > start]])

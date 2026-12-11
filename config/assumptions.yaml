@@ -24,3 +24,40 @@ mortality:
     source: >-
       ilustrativo; mismo orden que el choque de longevidad de la fórmula estándar de Solvencia II
       (reducción permanente del 20 % en las tasas de mortalidad). No es un parámetro regulatorio colombiano
+
+valuation:
+  date:
+    value: "2026-12-31"
+    unit: fecha de valoración
+    source: decisión propia; primera mesada valorada en enero de 2027
+  first_payment_month:
+    value: 1
+    unit: mes calendario (1-12)
+    source: consecuencia de la fecha de valoración
+
+annuity:
+  payments_per_year:
+    value: 13
+    unit: mesadas por año
+    source: >-
+      12 mensuales más la mesada adicional de diciembre (Ley 100 de 1993, art. 50; la mesada 14 se
+      eliminó con el Acto Legislativo 01 de 2005 salvo excepciones que aquí no se modelan)
+  timing:
+    value: anticipada
+    unit: convención de pago
+    source: mesada pagada al inicio de cada mes; la adicional junto con la de diciembre
+  adjustment_month:
+    value: 1
+    unit: mes calendario del reajuste anual
+    source: las mesadas se reajustan cada enero (Ley 100 de 1993, art. 14)
+  technical_rate_real:
+    value: 0.04
+    unit: tasa efectiva anual real
+    source: >-
+      ilustrativo. Verificar la tasa de interés técnico vigente para el cálculo de la reserva de
+      rentas vitalicias en la normativa de la Superintendencia Financiera antes de usar el modelo
+      con fines regulatorios
+  beneficiary_substitution:
+    value: 1.0
+    unit: fracción de la mesada que pasa al cónyuge
+    source: sustitución pensional al 100 % al cónyuge (Ley 100 de 1993, arts. 46-48)

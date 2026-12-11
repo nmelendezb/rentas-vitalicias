@@ -44,3 +44,28 @@ Las funciones aceptan edades fraccionarias, así que la cartera puede usar edad 
 ## 2026-12-11 — Codificación de sexo
 En el código y en DuckDB: `M` (hombre) y `F` (mujer). Los CSV de origen conservan los sufijos en
 español (`_h`, `_m`); la conversión está en `rentas.mortality.RV08_SEX_COLUMNS`.
+
+## 2026-12-11 — Convención de pagos de la renta
+- Mesada anticipada: se paga al inicio de cada mes; la primera, en la fecha de valoración.
+- 13 mesadas al año: la adicional se paga junto con la de diciembre (Ley 100, art. 50 la paga con la
+  de noviembre en la primera quincena de diciembre; la diferencia de días no es material).
+- No se modela la mesada 14 (subsiste solo para ciertos casos anteriores a 2011).
+- Reajuste anual en enero. Los flujos se agrupan por "año de reajuste" (`pv_by_adjustment_year`):
+  cualquier trayectoria de crecimiento, determinística o simulada, se aplica con un producto
+  matricial sin recalcular la supervivencia.
+- Fecha de valoración 2026-12-31; la primera mesada valorada es la de enero de 2027. Las mesadas de
+  la cartera están en pesos de 2026, así que ya ese primer enero hay un reajuste. Las funciones de
+  `annuities` tratan los pagos hasta el primer enero como nivel 0; el reajuste de enero de 2027 se
+  aplica como un factor explícito al valorar la cartera (fase 5). En el escenario base, en términos
+  reales, ese factor es 1 para las mesadas indexadas al IPC.
+
+## 2026-12-11 — Beneficiarios: solo cónyuge, de por vida, vidas independientes
+La renta conjunta modela al rentista y un cónyuge con sustitución al 100 % y vidas independientes.
+Se simplifica: no se modelan hijos beneficiarios (rentas temporales hasta los 25 años o por
+invalidez) ni la pensión temporal de 20 años del cónyuge menor de 30 sin hijos. Ambos efectos son
+pequeños en una cartera de rentistas de edad y quedan como limitación documentada.
+
+## 2026-12-11 — Tasa técnica ILUSTRATIVA
+La tasa técnica real (4 % anual) está marcada como ilustrativa en el config: no se verificó la tasa
+vigente de la Superfinanciera para la reserva de rentas vitalicias. Las sensibilidades de la fase 7
+muestran el efecto de ±100 pb.

@@ -156,3 +156,26 @@ def test_invalid_sex_rejected() -> None:
 def test_to_frame_reconciles(table: MortalityTable) -> None:
     df = table.to_frame()
     np.testing.assert_allclose(df["lx"].iloc[1:].to_numpy(), (df["lx"] - df["dx"]).iloc[:-1])
+
+
+def test_constant_force_within_year(table: MortalityTable) -> None:
+    cf = table.with_fractional("constant_force")
+    x, q = 70, table.qx[70 - table.min_age]
+    assert cf.tpx(x, 0.5) == pytest.approx((1 - q) ** 0.5)
+    assert cf.tpx(x, 1.0) == pytest.approx(table.tpx(x, 1.0))
+    # Constant force puts more deaths early in the year than UDD.
+    assert cf.tpx(x, 0.5) < table.tpx(x, 0.5)
+
+
+def test_constant_force_survives_shock(table: MortalityTable) -> None:
+    assert table.with_fractional("constant_force").shocked(0.1).fractional == "constant_force"
+
+
+def test_invalid_fractional_rejected(table: MortalityTable) -> None:
+    with pytest.raises(ValueError):
+        table.with_fractional("balducci")
+
+
+def test_closed_form_expectancy_requires_udd(table: MortalityTable) -> None:
+    with pytest.raises(NotImplementedError):
+        table.with_fractional("constant_force").complete_life_expectancy(65)
