@@ -12,7 +12,7 @@ from rentas.config import ROOT
 SQL_DIR = ROOT / "sql"
 DEFAULT_DB_PATH = ROOT / "data" / "processed" / "rentas.duckdb"
 # Drop order respects dependencies (dependants first).
-PROJECT_TABLES = ("policies", "mortality")
+PROJECT_TABLES = ("reserves", "policies", "mortality")
 
 
 def connect(path: Path | str = DEFAULT_DB_PATH) -> duckdb.DuckDBPyConnection:
@@ -42,6 +42,7 @@ def query(con: duckdb.DuckDBPyConnection, name: str, params: list | None = None)
 
 def init_db(con: duckdb.DuckDBPyConnection) -> None:
     """Drop the project tables and recreate them from ``sql/schema.sql``."""
+    con.execute("DROP VIEW IF EXISTS policies_banded")
     for table in PROJECT_TABLES:
         con.execute(f"DROP TABLE IF EXISTS {table}")
     run_script(con, "schema")

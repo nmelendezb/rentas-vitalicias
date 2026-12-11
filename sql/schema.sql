@@ -25,3 +25,38 @@ CREATE TABLE IF NOT EXISTS policies (
     CHECK (has_spouse = (spouse_age IS NOT NULL)),
     CHECK (at_minimum = (pension_smmlv = 1))
 );
+
+-- Reserve per policy and scenario, in COP of the valuation date.
+CREATE TABLE IF NOT EXISTS reserves (
+    scenario        VARCHAR NOT NULL,
+    policy_id       INTEGER NOT NULL REFERENCES policies (policy_id),
+    annuity_factor  DOUBLE  NOT NULL CHECK (annuity_factor >= 0),
+    reserve_cop     DOUBLE  NOT NULL CHECK (reserve_cop >= 0),
+    PRIMARY KEY (scenario, policy_id)
+);
+
+-- Policies with the bands used by every summary query (single definition of the cuts).
+CREATE OR REPLACE VIEW policies_banded AS
+SELECT
+    p.*,
+    CASE
+        WHEN age < 60 THEN '<60'
+        WHEN age >= 85 THEN '85+'
+        ELSE CAST(5 * (age // 5) AS VARCHAR) || '-' || CAST(5 * (age // 5) + 4 AS VARCHAR)
+    END                                        AS age_band,
+    LEAST(GREATEST(age, 59), 85) // 5          AS age_band_order,
+    CASE
+        WHEN pension_smmlv = 1 THEN '1 SMMLV'
+        WHEN pension_smmlv <= 2 THEN '(1, 2]'
+        WHEN pension_smmlv <= 4 THEN '(2, 4]'
+        WHEN pension_smmlv <= 10 THEN '(4, 10]'
+        ELSE '> 10'
+    END                                        AS pension_band,
+    CASE
+        WHEN pension_smmlv = 1 THEN 1
+        WHEN pension_smmlv <= 2 THEN 2
+        WHEN pension_smmlv <= 4 THEN 3
+        WHEN pension_smmlv <= 10 THEN 4
+        ELSE 5
+    END                                        AS pension_band_order
+FROM policies AS p;
