@@ -234,3 +234,19 @@ stochastic:
     source: >-
       escenario de estrés: el AR(1) arranca en el diferencial observado ese año (+17,9 pp en 2026, con el
       SMMLV transitorio del Decreto 0159 de 2026) en lugar del último año de la ventana de calibración
+
+sensitivities:
+  rate_shift_bp:
+    value: 100
+    unit: puntos básicos sobre la tasa técnica real
+    source: plan de trabajo (±100 pb)
+  longevity_shock:
+    value: 0.20
+    unit: fracción de q_x (−20 % y +20 %)
+    source: plan de trabajo; ver mortality.longevity_shock_sensitivity
+  spread_shift_pp:
+    value: 1.0
+    unit: puntos porcentuales de diferencial SMMLV − IPC (−1 y +1 frente a la base de 0)
+    source: >-
+      ilustrativo; el lado negativo es teórico (la Sentencia C-815 de 1999 lo impediría) y se incluye
+      para mostrar la asimetría

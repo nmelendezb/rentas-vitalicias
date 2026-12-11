@@ -26,7 +26,7 @@ from rentas.indexation import (
 from rentas.mortality import MortalityTable, load_rv08, tables_to_frame
 from rentas.portfolio import PortfolioSpec, generate_portfolio, reference_smmlv
 from rentas.reserves import PolicyPV, base_reserves, policy_pv_matrix
-from rentas.risk import RiskSummary, summarize
+from rentas.risk import RiskSummary, Sensitivity, sensitivities_frame, summarize
 
 
 @dataclass
@@ -172,6 +172,60 @@ def stochastic_table(runs: list[StochasticRun]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def run_sensitivities(model: Model) -> pd.DataFrame:
+    """Phase 7: tornado of the total reserve (base: real rate, RV08, spread 0)."""
+    a = model.assumptions
+    rate = value(a, "annuity.technical_rate_real")
+    start = value(a, "valuation.first_payment_month")
+    cpi = value(a, "indexation.cpi_long_run")
+    floor = value(a, "indexation.apply_minimum_wage_floor")
+    shift = value(a, "sensitivities.rate_shift_bp") / 10_000
+    shock = value(a, "sensitivities.longevity_shock")
+    d_pp = value(a, "sensitivities.spread_shift_pp")
+    m = model.portfolio["pension_smmlv"]
+
+    def total(tables=None, r=rate, spread_pp=0.0) -> float:
+        ppv = model.ppv
+        if tables is not None or r != rate:
+            ppv = policy_pv_matrix(model.portfolio, tables or model.tables, r, start_month=start)
+        val = IndexedValuation(ppv, m, model.smmlv_cop, apply_floor=floor)
+        s = wage_level_path(real_wage_growth(spread_pp, cpi), ppv.n_years)
+        return float(val.value(s).total)
+
+    base = total()
+    shocked = {k: t.shocked(shock) for k, t in model.tables.items()}
+    weaker = {k: t.shocked(-shock) for k, t in model.tables.items()}
+    bp = round(shift * 10_000)
+    pct = round(shock * 100)
+    items = [
+        Sensitivity(
+            "Tasa técnica real",
+            f"+{bp} pb",
+            f"−{bp} pb",
+            total(r=rate + shift),
+            total(r=rate - shift),
+            base,
+        ),
+        Sensitivity(
+            "Mortalidad (q_x)",
+            f"q_x +{pct} %",
+            f"q_x −{pct} %, longevidad",
+            total(tables=weaker),
+            total(tables=shocked),
+            base,
+        ),
+        Sensitivity(
+            "Diferencial SMMLV − IPC",
+            f"−{d_pp:g} pp",
+            f"+{d_pp:g} pp",
+            total(spread_pp=-d_pp),
+            total(spread_pp=d_pp),
+            base,
+        ),
+    ]
+    return sensitivities_frame(items)
+
+
 def build_model(path: Path | str = db.DEFAULT_DB_PATH) -> Model:
     """Create the database, load inputs and compute the base reserve."""
     assumptions = load_assumptions()
@@ -216,6 +270,13 @@ def main() -> None:
     table = stochastic_table(run_stochastic(model))
     cols = ["run", "n_paths", "mean_pct_base", "var_pct_base", "tvar_pct_base", "capital_pct_base"]
     print(table[cols].round(2).to_string(index=False))
+    print("\n== sensitivities (tornado)")
+    sens = run_sensitivities(model)
+    print(
+        sens[["driver", "low_label", "low_pct", "high_label", "high_pct"]]
+        .round(2)
+        .to_string(index=False)
+    )
     con.close()
 
 

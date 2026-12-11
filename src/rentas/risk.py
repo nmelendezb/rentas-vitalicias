@@ -1,4 +1,4 @@
-"""Risk measures on simulated losses: VaR, TVaR and a capital-style measure.
+"""Risk measures on simulated losses (VaR, TVaR, capital-style measure) and sensitivities.
 
 The capital measure, VaR at 99.5 % minus the mean, is *inspired by* Solvency II (EU). It is
 not the Colombian regulatory capital calculation.
@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 import numpy.typing as npt
+import pandas as pd
 
 
 def value_at_risk(losses: npt.ArrayLike, level: float) -> float:
@@ -62,3 +63,49 @@ def summarize(losses: npt.ArrayLike, level: float = 0.995) -> RiskSummary:
         capital=var - float(x.mean()),
         prob_shortfall=float((x > 0).mean()),
     )
+
+
+# --- Sensitivities ----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Sensitivity:
+    """Total reserve when one assumption moves down and up, everything else at base."""
+
+    driver: str
+    low_label: str
+    high_label: str
+    low: float
+    high: float
+    base: float
+
+    @property
+    def low_pct(self) -> float:
+        return (self.low / self.base - 1.0) * 100.0
+
+    @property
+    def high_pct(self) -> float:
+        return (self.high / self.base - 1.0) * 100.0
+
+    @property
+    def swing(self) -> float:
+        return abs(self.high - self.low)
+
+
+def sensitivities_frame(items: list[Sensitivity]) -> pd.DataFrame:
+    """Tornado table, sorted by swing (largest first)."""
+    rows = [
+        {
+            "driver": s.driver,
+            "low_label": s.low_label,
+            "high_label": s.high_label,
+            "base_cop": s.base,
+            "low_cop": s.low,
+            "high_cop": s.high,
+            "low_pct": s.low_pct,
+            "high_pct": s.high_pct,
+            "swing_cop": s.swing,
+        }
+        for s in items
+    ]
+    return pd.DataFrame(rows).sort_values("swing_cop", ascending=False).reset_index(drop=True)

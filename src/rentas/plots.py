@@ -225,3 +225,49 @@ def plot_spread_fan(
         note="Histórico real: DANE (IPC) y Actualícese (SMMLV). "
         "Proyección: modelo AR(1) propio, no es un pronóstico oficial.",
     )
+
+
+def plot_tornado(sens: pd.DataFrame, path: Path = FIG_DIR / "tornado_sensibilidades.png"):
+    """Tornado of the total reserve: each assumption moved down and up, others at base."""
+    _style()
+    df = sens.reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    y = np.arange(len(df))
+    h = 0.5
+    lowers = np.minimum(df["low_pct"], df["high_pct"])
+    uppers = np.maximum(df["low_pct"], df["high_pct"])
+    ax.barh(y, lowers, height=h, color=SERIES[0], label="Escenario que reduce la reserva")
+    ax.barh(y, uppers, height=h, color=SERIES[1], label="Escenario que aumenta la reserva")
+    for i, row in df.iterrows():
+        pairs = sorted([(row["low_pct"], row["low_label"]), (row["high_pct"], row["high_label"])])
+        (lo, lo_label), (hi, hi_label) = pairs
+        ax.text(
+            lo - 0.3,
+            i,
+            f"{es_num(lo).replace('-', '−')} %  ({lo_label})",
+            ha="right",
+            va="center",
+            fontsize=8.5,
+            color=TEXT,
+        )
+        ax.text(
+            hi + 0.3,
+            i,
+            f"+{es_num(hi)} %  ({hi_label})",
+            ha="left",
+            va="center",
+            fontsize=8.5,
+            color=TEXT,
+        )
+    ax.axvline(0, color=TEXT, linewidth=1)
+    ax.set_yticks(y, df["driver"])
+    ax.invert_yaxis()
+    span = float(np.abs(df[["low_pct", "high_pct"]]).to_numpy().max())
+    ax.set_xlim(-span * 2.1, span * 2.1)
+    ax.set_xlabel("Cambio de la reserva total frente a la base (%)")
+    _es_axis(ax, "x", 0)
+    ax.grid(axis="y", visible=False)
+    base = float(df["base_cop"].iloc[0])
+    ax.set_title(f"Sensibilidad de la reserva base ({es_num(base / 1e12, 2)} billones COP)", pad=28)
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=9, borderaxespad=0.3)
+    return _finish(fig, path)
