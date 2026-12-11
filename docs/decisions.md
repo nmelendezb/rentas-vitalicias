@@ -69,3 +69,17 @@ pequeños en una cartera de rentistas de edad y quedan como limitación document
 La tasa técnica real (4 % anual) está marcada como ilustrativa en el config: no se verificó la tasa
 vigente de la Superfinanciera para la reserva de rentas vitalicias. Las sensibilidades de la fase 7
 muestran el efecto de ±100 pb.
+
+## 2026-12-11 — Cartera sintética
+- Marcada como ILUSTRATIVA: la constante `DATA_LABEL` en `rentas.portfolio`, la columna `data_label`
+  de la tabla `policies` en DuckDB (con CHECK `'ILUSTRATIVO'`/`'REAL'`, para poder cargar algún día una
+  cartera real sin cambiar el esquema) y el rótulo de las gráficas.
+- Edades enteras a la fecha de valoración. Las funciones aceptan edades fraccionarias, pero con edades
+  enteras los factores se pueden reutilizar entre pólizas iguales, lo que abarata el Monte Carlo.
+- Cónyuge de sexo opuesto (simplificación); diferencia de edad normal, en promedio el hombre 3 años mayor.
+- Mesada: 55 % exactamente en 1 SMMLV; el resto 1 + lognormal, mínimo 1,01 y tope de 25 SMMLV.
+- Las mesadas se guardan en múltiplos del SMMLV y en pesos con el SMMLV de 2026 (valor real).
+- Piso del salario mínimo: una mesada indexada al IPC no puede quedar por debajo de 1 SMMLV
+  (Constitución, art. 48; Ley 100, art. 35). Si el SMMLV crece más que el IPC, las mesadas cercanas al
+  mínimo terminan alcanzadas por el piso. Se modela en la fase 5 y su efecto se reporta aparte del de
+  las pólizas que hoy están en el mínimo.

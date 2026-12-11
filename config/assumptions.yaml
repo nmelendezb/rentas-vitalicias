@@ -61,3 +61,81 @@ annuity:
     value: 1.0
     unit: fracción de la mesada que pasa al cónyuge
     source: sustitución pensional al 100 % al cónyuge (Ley 100 de 1993, arts. 46-48)
+
+# Cartera sintética: TODOS estos parámetros son ILUSTRATIVOS. No describen la cartera de ninguna
+# aseguradora; solo buscan una forma plausible (edades de rentistas de vejez, masa grande en 1 SMMLV).
+portfolio:
+  data_label:
+    value: ILUSTRATIVO
+    unit: etiqueta
+    source: la cartera es sintética; esta etiqueta se guarda en DuckDB y se imprime en las gráficas
+  n_policies:
+    value: 5000
+    unit: pólizas
+    source: ilustrativo
+  seed:
+    value: 20261211
+    unit: semilla del generador
+    source: ilustrativo; fija para que la cartera sea reproducible
+  share_male:
+    value: 0.58
+    unit: fracción de rentistas hombres
+    source: ilustrativo
+  age_mean_male:
+    value: 70.0
+    unit: años
+    source: ilustrativo; edad de pensión de vejez 62 hombres (Ley 797 de 2003) más años en pago
+  age_mean_female:
+    value: 67.0
+    unit: años
+    source: ilustrativo; edad de pensión de vejez 57 mujeres (Ley 797 de 2003) más años en pago
+  age_sd:
+    value: 7.5
+    unit: años
+    source: ilustrativo
+  age_min:
+    value: 55
+    unit: años
+    source: ilustrativo; admite pensiones anticipadas del RAIS
+  age_max:
+    value: 100
+    unit: años
+    source: ilustrativo
+  married_prob_male:
+    value: 0.70
+    unit: probabilidad de tener cónyuge beneficiario
+    source: ilustrativo
+  married_prob_female:
+    value: 0.40
+    unit: probabilidad de tener cónyuge beneficiario
+    source: ilustrativo
+  spouse_age_gap_mean:
+    value: 3.0
+    unit: años (el hombre mayor que la mujer en promedio)
+    source: ilustrativo
+  spouse_age_gap_sd:
+    value: 4.0
+    unit: años
+    source: ilustrativo
+  share_minimum_pension:
+    value: 0.55
+    unit: fracción de pólizas con mesada de exactamente 1 SMMLV
+    source: ilustrativo; refleja que en Colombia una parte grande de las pensiones es de 1 SMMLV
+  above_minimum_lognormal_mu:
+    value: 0.0
+    unit: parámetro mu del exceso sobre 1 SMMLV (lognormal, en SMMLV)
+    source: ilustrativo
+  above_minimum_lognormal_sigma:
+    value: 0.9
+    unit: parámetro sigma del exceso sobre 1 SMMLV (lognormal)
+    source: ilustrativo
+  max_pension_smmlv:
+    value: 25
+    unit: SMMLV
+    source: tope de la pensión en 25 SMMLV (Ley 797 de 2003, art. 5)
+  smmlv_reference_year:
+    value: 2026
+    unit: año
+    source: >-
+      SMMLV de 2026 tomado de data/raw/salario_minimo_historico.csv (valor transitorio del
+      Decreto 0159 de 2026; ver data/raw/SOURCES.md). Solo se usa para expresar mesadas en pesos
