@@ -1,12 +1,12 @@
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
 
-.PHONY: setup data test lint format run report clean
+.PHONY: setup data test lint format run report notebook clean
 
 setup:
 	python3 -m venv .venv
 	$(PIP) install --upgrade pip
-	$(PIP) install -e ".[dev,data]"
+	$(PIP) install -e ".[dev,data,notebook]"
 
 data:
 	$(PY) scripts/fetch_data.py
@@ -30,3 +30,6 @@ report:
 
 clean:
 	rm -rf data/processed/*.duckdb reports/figures/*.png .pytest_cache .ruff_cache
+
+notebook:
+	$(PY) scripts/build_notebook.py
