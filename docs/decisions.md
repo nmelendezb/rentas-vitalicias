@@ -83,3 +83,21 @@ muestran el efecto de ±100 pb.
   (Constitución, art. 48; Ley 100, art. 35). Si el SMMLV crece más que el IPC, las mesadas cercanas al
   mínimo terminan alcanzadas por el piso. Se modela en la fase 5 y su efecto se reporta aparte del de
   las pólizas que hoy están en el mínimo.
+
+## 2026-12-11 — Indexación en términos reales
+Todo se valora en pesos reales de la fecha de valoración (deflactados con el IPC), descontando a la
+tasa técnica real. Una mesada indexada al IPC es constante en términos reales; el salario mínimo real
+crece con el diferencial d entre el incremento del SMMLV y la inflación: 1 + g = (1 + π + d) / (1 + π),
+con π = 3 % (meta de largo plazo del Banco de la República). El diferencial se aplica desde el reajuste
+de enero de 2027.
+
+## 2026-12-11 — Escenarios históricos
+Hay datos reales, así que el escenario de "promedio histórico" no se omite. Se reportan dos: 2004-2025
+(principal, +1,88 pp) y 2004-2026 (+2,57 pp), porque el dato de 2026 (+17,9 pp) es provisional y
+atípico. El promedio es aritmético, en puntos porcentuales.
+
+## 2026-12-11 — Descomposición del aumento de la reserva
+El aumento frente a la base se divide en (a) pólizas que hoy están en 1 SMMLV y (b) pólizas por encima
+del mínimo que el piso alcanza. Para valorar muchas trayectorias sin materializar trayectorias × pólizas,
+`IndexedValuation` usa que Σ_i pv_ij · max(m_i, s) es lineal por tramos en s (orden por m, sumas
+acumuladas y `searchsorted`). Una prueba lo compara con el cálculo póliza por póliza.

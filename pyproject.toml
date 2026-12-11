@@ -33,7 +33,7 @@ extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "NPY", "PD", "RUF"]
-ignore = ["N803", "N806"]
+ignore = ["N803", "N806", "PD010"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

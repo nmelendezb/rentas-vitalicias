@@ -139,3 +139,31 @@ portfolio:
     source: >-
       SMMLV de 2026 tomado de data/raw/salario_minimo_historico.csv (valor transitorio del
       Decreto 0159 de 2026; ver data/raw/SOURCES.md). Solo se usa para expresar mesadas en pesos
+
+indexation:
+  cpi_long_run:
+    value: 0.03
+    unit: inflación anual
+    source: >-
+      meta de inflación de largo plazo del Banco de la República (3 %). Solo se usa para convertir
+      un diferencial SMMLV - IPC en puntos porcentuales a crecimiento real del salario mínimo
+  deterministic_spreads_pp:
+    value: [0.0, 1.0, 2.0, 3.0]
+    unit: puntos porcentuales por año (incremento SMMLV - inflación IPC), constantes en el tiempo
+    source: escenarios del plan de trabajo; el escenario 0 coincide con la reserva base
+  history_path:
+    value: data/raw/historico_smmlv_ipc.csv
+    unit: archivo
+    source: DANE (IPC) y Actualícese (SMMLV); ver data/raw/SOURCES.md
+  history_main_window:
+    value: [2004, 2025]
+    unit: años (incluidos)
+    source: >-
+      decisión propia; excluye 2026, cuyo incremento del SMMLV es provisional (Decreto 0159 de 2026) y
+      atípico. Se reporta también la variante con 2026
+  apply_minimum_wage_floor:
+    value: true
+    unit: booleano
+    source: >-
+      ninguna mesada puede ser inferior a 1 SMMLV (Constitución Política, art. 48; Ley 100 de 1993,
+      art. 35). Una mesada indexada al IPC que quede por debajo del SMMLV sube al mínimo
